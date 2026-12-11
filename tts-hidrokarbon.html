@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS Hidrokarbon Profesional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap');
+        body { font-family: 'Poppins', sans-serif; }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Papan TTS Profesional */
+        .board-wrapper {
+            overflow: auto;
+            max-width: 100%;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 1rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        #crossword-grid {
+            display: grid;
+            gap: 0px; 
+            width: fit-content;
+            margin: 0 auto;
+            background-color: transparent;
+        }
+
+        .cw-cell {
+            position: relative;
+            box-sizing: border-box;
+            background-color: transparent;
+        }
+
+        /* Sel Aktif (Kotak Huruf) */
+        .cw-cell.active-cell {
+            background-color: #ffffff;
+            border: 1.5px solid #1e293b; 
+            margin: -0.75px; 
+            z-index: 1;
+        }
+
+        .cw-cell input {
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            font-weight: 800;
+            font-size: 1.15rem;
+            text-transform: uppercase;
+            color: #0f172a;
+            border: none;
+            outline: none;
+            background: transparent;
+            padding: 0;
+            cursor: pointer;
+        }
+
+        /* Sorotan Kata Aktif */
+        .cw-cell.highlight-word {
+            background-color: #fef08a !important; 
+        }
+        .cw-cell.focus-cell {
+            background-color: #fde047 !important; 
+        }
+
+        /* Validasi Jawaban */
+        .cw-cell.is-correct {
+            background-color: #bbf7d0 !important; 
+        }
+        .cw-cell.is-wrong {
+            background-color: #fecaca !important; 
+        }
+
+        /* Label Nomor Soal Kecil */
+        .cell-num {
+            position: absolute;
+            top: 1px;
+            left: 2px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            line-height: 1;
+            color: #334155;
+            pointer-events: none;
+            user-select: none;
+            z-index: 5;
+        }
+
+        /* Panel Soal */
+        .clue-item {
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+        }
+        .clue-item:hover {
+            background-color: #f1f5f9;
+        }
+        .clue-item.active-clue {
+            background-color: #e0e7ff;
+            border-left-color: #4f46e5;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 p-3 sm:p-6 flex flex-col justify-between">
+
+    <!-- Container Utama -->
+    <div class="max-w-7xl mx-auto glass-panel rounded-3xl overflow-hidden w-full mb-6">
+        
+        <!-- Header dengan Logo Kiri & Kanan -->
+        <div class="bg-gradient-to-r from-indigo-700 via-indigo-600 to-emerald-600 p-4 sm:p-6 text-white shadow-md flex items-center justify-between">
+            
+            <!-- Tempat Foto/Logo KIRI -->
+            <!-- Ganti tulisan LINK_FOTO_KIRI_DISINI dengan url foto/logo Bapak -->
+            <div class="w-14 h-14 sm:w-20 sm:h-20 flex-shrink-0">
+                <img src="https://lh3.googleusercontent.com/d/1lIcplIrzc5ULgBcIT2ekH8KHJYhvLCLF" alt="Logo Kiri" class="w-full h-full object-cover rounded-full border-2 border-white/70 shadow-md bg-white">
+            </div>
+
+            <!-- Judul Tengah -->
+            <div class="text-center flex-1 px-2 sm:px-4">
+                <h1 class="text-lg sm:text-3xl font-extrabold tracking-wide drop-shadow-sm">Teka-Teki Silang Hidrokarbon</h1>
+                <p class="text-sm font-medium opacity-90 mt-1">
+    Uji Pemahaman Struktur & Tata Nama IUPAC Senyawa Karbon Created By: 
+    <strong class="font-bold">Zainal Abidin, S.Pd.</strong>
+</p>
+            </div>
+
+            <!-- Tempat Foto/Logo KANAN -->
+            <!-- Ganti tulisan LINK_FOTO_KANAN_DISINI dengan url foto/logo Bapak -->
+            <div class="w-14 h-14 sm:w-20 sm:h-20 flex-shrink-0">
+                <img src="https://lh3.googleusercontent.com/d/1p9HYNTHG6yOjWvFbnpAqVPgLUcBnY1LG" alt="Logo Kanan" class="w-full h-full object-cover rounded-full border-2 border-white/70 shadow-md bg-white">
+            </div>
+
+        </div>
+
+        <div class="flex flex-col lg:flex-row p-4 sm:p-6 gap-6">
+            
+            <!-- Area Grid TTS (Kiri) -->
+            <div class="w-full lg:w-7/12 flex flex-col items-center">
+                <div class="board-wrapper w-full shadow-inner flex justify-center items-center min-h-[480px]">
+                    <div id="crossword-grid"></div>
+                </div>
+
+                <!-- Kontrol Tombol -->
+                <div class="mt-6 flex flex-wrap gap-3 w-full justify-center">
+                    <button onclick="cekJawaban()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 rounded-xl shadow-md transition transform active:scale-95 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        Cek Hasil
+                    </button>
+                    <button onclick="resetTTS()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 px-5 rounded-xl shadow transition active:scale-95 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        Reset Papan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Area Soal (Kanan) -->
+            <div class="w-full lg:w-5/12 flex flex-col gap-5 h-[620px] overflow-y-auto pr-2">
+                <!-- Mendatar -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <h3 class="font-bold text-indigo-900 mb-3 flex items-center gap-2 border-b pb-2">
+                        <span class="bg-indigo-100 text-indigo-700 text-xs px-2 py-1 rounded">Horizontal</span>
+                        Mendatar
+                    </h3>
+                    <ul class="space-y-1 text-sm text-slate-700" id="list-across"></ul>
+                </div>
+
+                <!-- Menurun -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <h3 class="font-bold text-emerald-900 mb-3 flex items-center gap-2 border-b pb-2">
+                        <span class="bg-emerald-100 text-emerald-700 text-xs px-2 py-1 rounded">Vertical</span>
+                        Menurun
+                    </h3>
+                    <ul class="space-y-1 text-sm text-slate-700" id="list-down"></ul>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Footer Hak Cipta -->
+    <footer class="text-center text-sm text-slate-600 pb-3 w-full">
+        &copy; 2026 Game Edukasi Kimia - Desain oleh: 
+        <a href="https://aplikasipendidikan-pro.blogspot.com" target="_blank" class="text-indigo-600 font-semibold hover:underline">
+            Zainal Abidin, S.Pd
+        </a> | 
+        <a href="https://aplikasipendidikan-pro.blogspot.com" target="_blank" class="text-indigo-600 hover:underline">
+            Hak Cipta Dilindungi Undang-Undang
+        </a>
+    </footer>
+
+    <script>
+        // DAFTAR KATA & KUNCI HIDROKARBON (15 KATA)
+        const wordDatabase = [
+            { word: "HIDROKARBON", clue: "Senyawa kimia organik yang hanya tersusun atas atom karbon (C) dan hidrogen (H)." },
+            { word: "ALKANA", clue: "Hidrokarbon jenuh dengan rantai atom karbon berikatan kovalen tunggal (CnH2n+2)." },
+            { word: "ALKENA", clue: "Hidrokarbon tak jenuh yang memiliki setidaknya satu ikatan rangkap dua (C=C)." },
+            { word: "ALKUNA", clue: "Hidrokarbon tak jenuh yang memiliki setidaknya satu ikatan rangkap tiga antar atom karbon." },
+            { word: "METANA", clue: "Alkana paling sederhana sekaligus komponen terbesar pembentuk gas alam (CH4)." },
+            { word: "METIL", clue: "Cabang alkil paling dasar yang kehilangan 1 atom H dari metana (rumus: -CH3)." },
+            { word: "ETIL", clue: "Cabang alkil jenuh dengan dua atom karbon (rumus: -C2H5)." },
+            { word: "PROPENA", clue: "Alkena dengan 3 atom karbon yang sering dipakai untuk bahan plastik polipropilena." },
+            { word: "BUTANA", clue: "Alkana dengan 4 atom karbon yang menjadi bahan bakar utama korek gas dan tabung LPG." },
+            { word: "OKTANA", clue: "Alkana dengan 8 atom karbon (C8H18) yang dijadikan tolok ukur bilangan kualitas bensin." },
+            { word: "NONANA", clue: "Alkana rantai lurus yang tersusun tepat dari sembilan atom karbon (C9H20)." },
+            { word: "ETENA", clue: "Alkena paling sederhana (C2H4) berbentuk gas yang memicu proses pematangan buah." },
+            { word: "BENZENA", clue: "Senyawa hidrokarbon aromatik berbentuk cincin segi enam berikatan rangkap terkonjugasi." },
+            { word: "ISOMER", clue: "Dua senyawa atau lebih yang punya rumus molekul sama namun susunan strukturnya berbeda." },
+            { word: "SIKLIK", clue: "Bentuk rantai atom karbon yang ujung-ujungnya saling terhubung membentuk lingkaran/cincin." }
+        ];
+
+        // ENGINE GENERATOR PENYUSUN KATA (100% Presisi)
+        class CrosswordEngine {
+            constructor(words) {
+                this.words = words.sort((a,b) => b.word.length - a.word.length);
+                this.grid = {};
+                this.placedWords = [];
+            }
+
+            generate() {
+                const first = this.words[0];
+                this.placeWord(first.word, first.clue, 0, 0, 'across');
+
+                for (let i = 1; i < this.words.length; i++) {
+                    const item = this.words[i];
+                    let bestFit = null;
+
+                    for (const placed of this.placedWords) {
+                        for (let pIdx = 0; pIdx < placed.word.length; pIdx++) {
+                            const pLetter = placed.word[pIdx];
+
+                            for (let wIdx = 0; wIdx < item.word.length; wIdx++) {
+                                if (item.word[wIdx] === pLetter) {
+                                    const newDir = placed.dir === 'across' ? 'down' : 'across';
+                                    const pR = placed.dir === 'down' ? placed.r + pIdx : placed.r;
+                                    const pC = placed.dir === 'across' ? placed.c + pIdx : placed.c;
+
+                                    const newR = newDir === 'down' ? pR - wIdx : pR;
+                                    const newC = newDir === 'across' ? pC - wIdx : pC;
+
+                                    if (this.canPlace(item.word, newR, newC, newDir)) {
+                                        bestFit = { r: newR, c: newC, dir: newDir };
+                                        break;
+                                    }
+                                }
+                            }
+                            if (bestFit) break;
+                        }
+                        if (bestFit) break;
+                    }
+
+                    if (bestFit) {
+                        this.placeWord(item.word, item.clue, bestFit.r, bestFit.c, bestFit.dir);
+                    }
+                }
+
+                return this.finalizeGrid();
+            }
+
+            canPlace(word, r, c, dir) {
+                const len = word.length;
+                const beforeR = dir === 'down' ? r - 1 : r;
+                const beforeC = dir === 'across' ? c - 1 : c;
+                const afterR = dir === 'down' ? r + len : r;
+                const afterC = dir === 'across' ? c + len : c;
+
+                if (this.grid[`${beforeR},${beforeC}`] || this.grid[`${afterR},${afterC}`]) {
+                    return false;
+                }
+
+                let intersections = 0;
+
+                for (let i = 0; i < len; i++) {
+                    const curR = dir === 'down' ? r + i : r;
+                    const curC = dir === 'across' ? c + i : c;
+                    const key = `${curR},${curC}`;
+                    const currentCell = this.grid[key];
+
+                    if (currentCell) {
+                        if (currentCell.letter !== word[i]) return false;
+                        intersections++;
+                    } else {
+                        if (dir === 'down') {
+                            if (this.grid[`${curR},${curC - 1}`] || this.grid[`${curR},${curC + 1}`]) return false;
+                        } else {
+                            if (this.grid[`${curR - 1},${curC}`] || this.grid[`${curR + 1},${curC}`]) return false;
+                        }
+                    }
+                }
+                return intersections > 0;
+            }
+
+            placeWord(word, clue, r, c, dir) {
+                const item = { word, clue, r, c, dir };
+                this.placedWords.push(item);
+
+                for (let i = 0; i < word.length; i++) {
+                    const curR = dir === 'down' ? r + i : r;
+                    const curC = dir === 'across' ? c + i : c;
+                    const key = `${curR},${curC}`;
+                    if (!this.grid[key]) {
+                        this.grid[key] = { letter: word[i], words: [] };
+                    }
+                    this.grid[key].words.push(item);
+                }
+            }
+
+            finalizeGrid() {
+                let minR = Infinity, maxR = -Infinity, minC = Infinity, maxC = -Infinity;
+                for (const key in this.grid) {
+                    const [r, c] = key.split(',').map(Number);
+                    if (r < minR) minR = r;
+                    if (r > maxR) maxR = r;
+                    if (c < minC) minC = c;
+                    if (c > maxC) maxC = c;
+                }
+
+                const rows = maxR - minR + 1;
+                const cols = maxC - minC + 1;
+
+                this.placedWords.forEach(w => {
+                    w.r -= minR;
+                    w.c -= minC;
+                });
+
+                let numCounter = 1;
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const wordsStartingHere = this.placedWords.filter(w => w.r === r && w.c === c);
+                        if (wordsStartingHere.length > 0) {
+                            wordsStartingHere.forEach(w => w.num = numCounter);
+                            numCounter++;
+                        }
+                    }
+                }
+
+                return { rows, cols, placedWords: this.placedWords };
+            }
+        }
+
+        let activePuzzle = null;
+        let selectedWord = null;
+
+        function initTTS() {
+            const engine = new CrosswordEngine(wordDatabase);
+            activePuzzle = engine.generate();
+            renderBoard();
+            renderClueLists();
+        }
+
+        function renderBoard() {
+            const gridEl = document.getElementById('crossword-grid');
+            gridEl.innerHTML = '';
+            
+            const cellSize = window.innerWidth > 640 ? 40 : 34;
+            gridEl.style.gridTemplateColumns = `repeat(${activePuzzle.cols}, ${cellSize}px)`;
+            gridEl.style.gridAutoRows = `${cellSize}px`;
+
+            const cellMap = {};
+            activePuzzle.placedWords.forEach(w => {
+                for (let i = 0; i < w.word.length; i++) {
+                    const r = w.dir === 'down' ? w.r + i : w.r;
+                    const c = w.dir === 'across' ? w.c + i : w.c;
+                    const key = `${r},${c}`;
+                    if (!cellMap[key]) {
+                        cellMap[key] = { letter: w.word[i], num: null, words: [] };
+                    }
+                    cellMap[key].words.push(w);
+                    if (i === 0) cellMap[key].num = w.num;
+                }
+            });
+
+            for (let r = 0; r < activePuzzle.rows; r++) {
+                for (let c = 0; c < activePuzzle.cols; c++) {
+                    const key = `${r},${c}`;
+                    const cellData = cellMap[key];
+                    const cellDiv = document.createElement('div');
+                    cellDiv.className = 'cw-cell';
+                    cellDiv.id = `cell-${r}-${c}`;
+
+                    if (cellData) {
+                        cellDiv.classList.add('active-cell');
+
+                        if (cellData.num) {
+                            const numSpan = document.createElement('span');
+                            numSpan.className = 'cell-num';
+                            numSpan.innerText = cellData.num;
+                            cellDiv.appendChild(numSpan);
+                        }
+
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.maxLength = 1;
+                        input.dataset.r = r;
+                        input.dataset.c = c;
+                        input.dataset.answer = cellData.letter;
+
+                        input.addEventListener('focus', () => {
+                            highlightWord(cellData.words[0], r, c);
+                        });
+
+                        input.addEventListener('click', () => {
+                            if (cellData.words.length > 1 && selectedWord) {
+                                const nextWord = cellData.words.find(w => w !== selectedWord);
+                                if (nextWord) highlightWord(nextWord, r, c);
+                            }
+                        });
+
+                        input.addEventListener('input', (e) => {
+                            input.value = input.value.replace(/[^A-Za-z]/g, '').toUpperCase();
+                            clearValidationMarks();
+                            if (input.value !== '') {
+                                moveCursor(r, c, 1);
+                            }
+                        });
+
+                        input.addEventListener('keydown', (e) => {
+                            if (e.key === 'Backspace' && input.value === '') {
+                                moveCursor(r, c, -1);
+                            }
+                        });
+
+                        cellDiv.appendChild(input);
+                    }
+                    gridEl.appendChild(cellDiv);
+                }
+            }
+        }
+
+        function highlightWord(wordObj, curR, curC) {
+            selectedWord = wordObj;
+            document.querySelectorAll('.cw-cell').forEach(el => {
+                el.classList.remove('highlight-word', 'focus-cell');
+            });
+            document.querySelectorAll('.clue-item').forEach(el => el.classList.remove('active-clue'));
+
+            for (let i = 0; i < wordObj.word.length; i++) {
+                const r = wordObj.dir === 'down' ? wordObj.r + i : wordObj.r;
+                const c = wordObj.dir === 'across' ? wordObj.c + i : wordObj.c;
+                const cell = document.getElementById(`cell-${r}-${c}`);
+                if (cell) cell.classList.add('highlight-word');
+            }
+
+            const activeCell = document.getElementById(`cell-${curR}-${curC}`);
+            if (activeCell) activeCell.classList.add('focus-cell');
+
+            const clueEl = document.getElementById(`clue-${wordObj.num}-${wordObj.dir}`);
+            if (clueEl) {
+                clueEl.classList.add('active-clue');
+                clueEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        function moveCursor(r, c, delta) {
+            if (!selectedWord) return;
+            const nextR = selectedWord.dir === 'down' ? r + delta : r;
+            const nextC = selectedWord.dir === 'across' ? c + delta : c;
+            const nextInput = document.querySelector(`input[data-r="${nextR}"][data-c="${nextC}"]`);
+            if (nextInput) nextInput.focus();
+        }
+
+        function renderClueLists() {
+            const listAcross = document.getElementById('list-across');
+            const listDown = document.getElementById('list-down');
+            listAcross.innerHTML = '';
+            listDown.innerHTML = '';
+
+            const sortedWords = [...activePuzzle.placedWords].sort((a,b) => a.num - b.num);
+
+            sortedWords.forEach(w => {
+                const li = document.createElement('li');
+                li.id = `clue-${w.num}-${w.dir}`;
+                li.className = 'clue-item p-2 rounded-lg cursor-pointer';
+                li.innerHTML = `<span class="font-bold text-slate-900">${w.num}.</span> ${w.clue} <span class="text-xs text-slate-400 font-semibold">(${w.word.length} huruf)</span>`;
+                
+                li.onclick = () => {
+                    const firstInput = document.querySelector(`input[data-r="${w.r}"][data-c="${w.c}"]`);
+                    if (firstInput) {
+                        firstInput.focus();
+                        firstInput.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                    }
+                };
+
+                if (w.dir === 'across') {
+                    listAcross.appendChild(li);
+                } else {
+                    listDown.appendChild(li);
+                }
+            });
+        }
+
+        function clearValidationMarks() {
+            document.querySelectorAll('.cw-cell').forEach(c => {
+                c.classList.remove('is-correct', 'is-wrong');
+            });
+        }
+
+        function cekJawaban() {
+            const inputs = document.querySelectorAll('.active-cell input');
+            let isComplete = true;
+            let isAllCorrect = true;
+
+            inputs.forEach(input => {
+                const parent = input.parentElement;
+                parent.classList.remove('is-correct', 'is-wrong');
+                const val = input.value.trim().toUpperCase();
+                const ans = input.dataset.answer;
+
+                if (!val) {
+                    isComplete = false;
+                } else if (val === ans) {
+                    parent.classList.add('is-correct');
+                } else {
+                    parent.classList.add('is-wrong');
+                    isAllCorrect = false;
+                }
+            });
+
+            if (!isComplete) {
+                alert("Masih ada kotak yang kosong. Selesaikan semua jawaban terlebih dahulu!");
+            } else if (isAllCorrect) {
+                alert("LUAR BIASA! Seluruh 15 struktur & tata nama Hidrokarbon terjawab dengan 100% TEPAT!");
+            } else {
+                alert("Beberapa kotak masih ada yang keliru (ditandai warna merah). Silakan periksa kembali!");
+            }
+        }
+
+        function resetTTS() {
+            if (confirm("Reset ulang papan dan kosongkan semua isian?")) {
+                document.querySelectorAll('.active-cell input').forEach(inp => inp.value = '');
+                clearValidationMarks();
+                const first = document.querySelector('.active-cell input');
+                if (first) first.focus();
+            }
+        }
+
+        window.onload = initTTS;
+    </script>
+</body>
+</html>
